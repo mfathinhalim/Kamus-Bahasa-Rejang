@@ -116,7 +116,6 @@ export default function DataListPage() {
             Kamus Rejang
           </h1>
         </div>
-
         <form
           onSubmit={handleAddData}
           className="grid md:grid-cols-3 gap-4 mb-10"

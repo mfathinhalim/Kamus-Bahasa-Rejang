@@ -23,25 +23,72 @@ class KamusClass {
     return KamusClass.instance;
   }
   async translateWithGoogle(
-    input: string,
-    langUser: string,
-    targetLang = "id",
-  ) {
-    try {
-      const response = await fetch(
-        `https://translate.googleapis.com/translate_a/single?client=gtx&sl=${langUser}&tl=${targetLang}&dt=t&q=${encodeURIComponent(
-          input,
-        )}`,
-      );
+  input: string,
+  langUser: string,
+  targetLang = "id",
+) {
+  try {
+    const url = new URL(
+      "https://translate.googleapis.com/translate_a/single",
+    );
 
-      const result = await response.json();
-      console.log(result[0][0][0]);
-      return result[0][0][0]; // Mengambil teks hasil terjemahan
-    } catch (error) {
-      console.error("Translation failed:", error);
-      return error;
+    url.searchParams.set("client", "gtx");
+    url.searchParams.set("sl", langUser);
+    url.searchParams.set("tl", targetLang);
+    url.searchParams.set("dt", "t");
+    url.searchParams.set("q", input);
+
+    const response = await fetch(url.toString(), {
+      method: "GET",
+      headers: {
+        "User-Agent": "Mozilla/5.0",
+        Accept: "application/json",
+      },
+      cache: "no-store",
+    });
+
+    if (!response.ok) {
+      const errorBody = await response.text();
+
+      console.error("Google Translate HTTP Error:", {
+        status: response.status,
+        statusText: response.statusText,
+        body: errorBody.slice(0, 500),
+      });
+
+      throw new Error(`Google Translate HTTP ${response.status}`);
     }
+
+    const contentType = response.headers.get("content-type");
+
+    if (!contentType?.includes("application/json")) {
+      const body = await response.text();
+
+      console.error("Invalid Google Translate response:", {
+        contentType,
+        body: body.slice(0, 500),
+      });
+
+      throw new Error("Google Translate returned non-JSON response");
+    }
+
+    const result = await response.json();
+
+    const translatedText = result?.[0]
+      ?.map((item: any[]) => item?.[0] ?? "")
+      .join("");
+
+    if (!translatedText) {
+      throw new Error("Empty translation response");
+    }
+
+    return translatedText;
+  } catch (error) {
+    console.error("Translation failed:", error);
+
+    throw error;
   }
+}
   async translate(
     input: string | any,
     rejang: boolean = false,
@@ -49,7 +96,18 @@ class KamusClass {
   ) {
     let aksaraKaganga: string = "";
     let result: string = input;
-    if (!rejang) input = await this.translateWithGoogle(input, lang, "id"); // Output: "Halo Dunia"
+    if (!rejang) {
+      try {
+        input = await this.translateWithGoogle(input, lang, "id");
+      } catch (error) {
+        console.error("Using original input as fallback:", error);
+
+        return {
+          result: input,
+          aksara: kaganga(input),
+        };
+      }
+    }
     // Tambahkan spasi dan ganti "ku" dengan " saya"
     input = input.replace(/ku\b/g, " saya");
     const words = input.toLowerCase().split(" ");
