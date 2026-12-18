@@ -64,7 +64,7 @@ export default function AdminPage() {
 
       if (res.ok) {
         const data = await res.json();
-        const posts: Word[] = data.posts ?? [];
+        const posts = data.posts ?? [];
 
         setWords((prev) => (pageNumber === 1 ? posts : [...prev, ...posts]));
 
