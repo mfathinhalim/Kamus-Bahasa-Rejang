@@ -21,6 +21,7 @@ export default function Home() {
   const [aksaraOnly, setAksaraOnly] = useState(false);
   const [showDropdown, setShowDropdown] = useState(false);
   const [aksara, setAksara] = useState("kgf");
+  const [previousAksara, setPreviousAksara] = useState(false);
 
   const handleFetch = async () => {
     if (!inputWord) return;
@@ -30,11 +31,13 @@ export default function Home() {
 
       if (aksaraOnly) {
         endpoint = `/api/word/kaganga?word=${encodeURIComponent(inputWord)}`;
+        setPreviousAksara(true);
       } else {
         const mode = isRejangMode ? "rejang" : selectedLang;
         endpoint = `/api/word/translate/${mode}?word=${encodeURIComponent(
           inputWord,
         )}&lang=${selectedLang}`;
+        setPreviousAksara(false);
       }
 
       const res = await fetch(endpoint);
@@ -140,7 +143,7 @@ export default function Home() {
           />
 
           <div className="w-full h-56 p-6 rounded-xl bg-gray-200 text-left overflow-auto text-lg">
-            {!aksaraOnly ? (
+            {!aksaraOnly && !previousAksara ? (
               <span>
                 {result}
                 <br />
@@ -149,10 +152,8 @@ export default function Home() {
               <span></span>
             )}
             <span className="rejang">
-              {aksaraOnly
-                ? result === "Hasil Muncul Disini"
+              { result === "Hasil Muncul Disini"
                   ? "kgf"
-                  : result
                 : aksara}
             </span>
           </div>
