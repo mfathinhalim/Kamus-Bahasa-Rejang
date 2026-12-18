@@ -39,7 +39,7 @@ class KamusClass {
       return result[0][0][0]; // Mengambil teks hasil terjemahan
     } catch (error) {
       console.error("Translation failed:", error);
-      return "Terjemahan gagal.";
+      return error;
     }
   }
   async translate(
