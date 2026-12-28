@@ -1,75 +1,144 @@
+
 "use client";
+
 import { useState } from "react";
 import { useAuth } from "@/context/AuthContext";
+import {
+  BookOpen,
+  PenLine,
+  ChevronDown,
+  Check,
+} from "lucide-react";
 
 const languages = [
-  { code: "id", name: "Indonesia" },
-  { code: "en", name: "English" },
-  { code: "fr", name: "French" },
-  { code: "es", name: "Spanish" },
-  { code: "ja", name: "Japanese" },
-  { code: "ko", name: "Korean" },
+  { code: "id", name: "Indonesia", flag: "🇮🇩" },
+  { code: "en", name: "English", flag: "🇬🇧" },
+  { code: "fr", name: "French", flag: "🇫🇷" },
+  { code: "es", name: "Spanish", flag: "🇪🇸" },
+  { code: "ja", name: "Japanese", flag: "🇯🇵" },
+  { code: "ko", name: "Korean", flag: "🇰🇷" },
 ];
 
 export default function Home() {
   const { isLoggedIn, logout } = useAuth();
 
   const [inputWord, setInputWord] = useState("");
-  const [result, setResult] = useState("Hasil Muncul Disini");
+  const [result, setResult] = useState("Hasil terjemahan akan muncul di sini.");
   const [selectedLang, setSelectedLang] = useState("id");
+
   const [isRejangMode, setIsRejangMode] = useState(false);
   const [aksaraOnly, setAksaraOnly] = useState(false);
+
   const [showDropdown, setShowDropdown] = useState(false);
+const [showModeDropdown, setShowModeDropdown] = useState(false);
   const [aksara, setAksara] = useState("kgf");
   const [previousAksara, setPreviousAksara] = useState(false);
+  const [isLoading, setIsLoading] = useState(false);
 
+  // TRANSLATION
   const handleFetch = async () => {
-    if (!inputWord) return;
+    if (!inputWord.trim() || isLoading) return;
+
+    setIsLoading(true);
 
     try {
       let endpoint = "";
 
       if (aksaraOnly) {
-        endpoint = `/api/word/kaganga?word=${encodeURIComponent(inputWord)}`;
+        endpoint = `/api/word/kaganga?word=${encodeURIComponent(
+          inputWord
+        )}`;
+
         setPreviousAksara(true);
       } else {
         const mode = isRejangMode ? "rejang" : selectedLang;
+
         endpoint = `/api/word/translate/${mode}?word=${encodeURIComponent(
-          inputWord,
+          inputWord
         )}&lang=${selectedLang}`;
+
         setPreviousAksara(false);
       }
 
       const res = await fetch(endpoint);
-      if (!res.ok) throw new Error();
+
+      if (!res.ok) {
+        throw new Error("Translation failed");
+      }
+
       const data = await res.json();
 
       setResult(data.result || data);
-      setAksara(data.aksara);
-    } catch {
-      setResult("Translation error");
+      setAksara(data.aksara || "");
+    } catch (error) {
+      console.error("Translation error:", error);
+      setResult("Terjadi kesalahan saat menerjemahkan.");
+      setAksara("");
+    } finally {
+      setIsLoading(false);
     }
   };
 
+  // MODE SELECTORS
+  const handleSelectLanguage = (value: string) => {
+    setSelectedLang(value);
+    setIsRejangMode(false);
+    setAksaraOnly(false);
+  };
+
+  const handleSelectRejang = () => {
+    setIsRejangMode(true);
+    setAksaraOnly(false);
+  };
+
+  const handleSelectAksara = () => {
+    setAksaraOnly((previous) => !previous);
+  };
+
+  // RESULT DISPLAY
+  const displayedAksara =
+    result === "Hasil terjemahan akan muncul di sini."
+      ? "kgf"
+      : aksara;
+
+  const activeMode = aksaraOnly
+    ? "aksara"
+    : isRejangMode
+      ? "rejang"
+      : "language";
+
   return (
-    <div className="min-h-screen bg-[#f3f3f3] px-6 py-8 relative">
-      <div className="absolute top-6 right-9">
+    <main className="kr-page">
+
+      {/* ACCOUNT */}
+      <div className="absolute top-6 right-6 md:right-9 z-50">
         {isLoggedIn ? (
           <div className="relative">
-            <img
-              src="https://i.pinimg.com/736x/d9/06/d6/d906d6191391b009da3583c925577a65.jpg"
+            <button
+              type="button"
               onClick={() => setShowDropdown(!showDropdown)}
-              className="w-12 h-12 rounded-full cursor-pointer shadow-md"
-            />
+              aria-label="Account menu"
+              className="block"
+            >
+              <img
+                src="https://i.pinimg.com/736x/d9/06/d6/d906d6191391b009da3583c925577a65.jpg"
+                alt="Profile"
+                className="kr-avatar"
+              />
+            </button>
 
             {showDropdown && (
-              <div className="absolute right-0 mt-2 w-32 bg-white rounded-lg shadow-lg py-2">
-                <a href="/list" className="block px-4 py-2 hover:bg-gray-100">
+              <div className="kr-dropdown">
+                <a href="/list">
                   Word List
                 </a>
+
                 <button
-                  onClick={logout}
-                  className="w-full text-left px-4 py-2 hover:bg-gray-100"
+                  type="button"
+                  onClick={() => {
+                    logout();
+                    setShowDropdown(false);
+                  }}
                 >
                   Logout
                 </button>
@@ -77,95 +146,247 @@ export default function Home() {
             )}
           </div>
         ) : (
-          <a
-            href="/user/login"
-            className="bg-red-400 text-white px-5 py-2 rounded-full font-semibold shadow-md"
-          >
+          <a href="/user/login" className="kr-login">
             Login
           </a>
         )}
       </div>
 
-      <div className="max-w-6xl mx-auto text-center mt-16">
-        <div className="flex justify-center mb-6">
-          <img src="/a.png" alt="Logo" className="w-16 h-16" />
-        </div>
+      {/* MAIN CONTENT */}
+      <div className="kr-wrapper">
 
-        <h1 className="text-3xl hidden md:inline-block font-semibold bg-gray-200 px-8 py-3 rounded-xl mb-10">
-          Kamus Bahasa Rejang
-        </h1>
-
-        <div className="flex justify-center items-center gap-4 mb-10 flex-wrap">
-          <select
-            value={selectedLang}
-            onClick={() => setIsRejangMode(false)}
-            onChange={(e) => setSelectedLang(e.target.value)}
-            className={`px-6 py-3 rounded-full text-lg font-semibold ${
-              !isRejangMode
-                ? "bg-red-400 text-white"
-                : "bg-gray-300 text-gray-700"
-            }`}
-          >
-            {languages.map((lang) => (
-              <option key={lang.code} value={lang.code}>
-                {lang.name}
-              </option>
-            ))}
-          </select>
-
-          <button
-            onClick={() => setIsRejangMode(true)}
-            className={`px-6 py-3 rounded-full text-lg font-semibold ${
-              isRejangMode && !aksaraOnly
-                ? "bg-red-400 text-white"
-                : "bg-gray-300 text-gray-700"
-            }`}
-          >
-            Rejang
-          </button>
-
-          <button
-            onClick={() => setAksaraOnly(!aksaraOnly)}
-            className={`px-6 py-3 rounded-full text-lg font-semibold ${
-              aksaraOnly ? "bg-red-400 text-white" : "bg-gray-300 text-gray-700"
-            }`}
-          >
-            Aksara Only
-          </button>
-        </div>
-
-        <div className="grid md:grid-cols-2 gap-8 mb-10">
-          <textarea
-            value={inputWord}
-            onChange={(e) => setInputWord(e.target.value)}
-            placeholder="Tulis kata/kalimat yang ingin diterjemahkan"
-            className="w-full h-56 p-6 rounded-xl border border-gray-500 resize-none text-lg"
+        {/* LOGO */}
+        <div className="flex justify-center mb-5">
+          <img
+            src="/a.png"
+            alt="Kamus Rejang Logo"
+            className="kr-logo"
           />
-
-          <div className="w-full h-56 p-6 rounded-xl bg-gray-200 text-left overflow-auto text-lg">
-            {!aksaraOnly && !previousAksara ? (
-              <span>
-                {result}
-                <br />
-              </span>
-            ) : (
-              <span></span>
-            )}
-            <span className="rejang">
-              { result === "Hasil Muncul Disini"
-                  ? "kgf"
-                : aksara}
-            </span>
-          </div>
         </div>
 
+        {/* HEADER */}
+        <header className="mb-10">
+          <h1 className="text-3xl md:text-4xl font-bold text-[#303841] tracking-tight">
+            Kamus Bahasa Rejang
+          </h1>
+        </header>
+
+        {/* MODE SELECTOR */}
+<section className="mb-8 flex justify-center">
+  <div className="relative w-full max-w-sm">
+
+    {/* TRIGGER */}
+    <button
+      type="button"
+      onClick={() => setShowModeDropdown((prev) => !prev)}
+      aria-expanded={showModeDropdown}
+      aria-haspopup="menu"
+      className="kr-mode-trigger"
+    >
+      <span className="flex items-center gap-3">
+
+        <span className="kr-mode-icon">
+          {activeMode === "language" ? (
+            <span className="text-2xl">
+              {languages.find((lang) => lang.code === selectedLang)?.flag}
+            </span>
+          ) : activeMode === "rejang" ? (
+            <BookOpen size={22} />
+          ) : (
+            <PenLine size={22} />
+          )}
+        </span>
+
+        <span className="text-left">
+          <span className="block text-xs opacity-60">
+            Mode Terjemahan
+          </span>
+
+          <span className="block font-semibold">
+            {activeMode === "language"
+              ? languages.find((lang) => lang.code === selectedLang)?.name
+              : activeMode === "rejang"
+                ? "Bahasa Rejang"
+                : "Aksara Only"}
+          </span>
+        </span>
+
+      </span>
+
+      <ChevronDown
+        size={20}
+        className={`transition-transform duration-200 ${
+          showModeDropdown ? "rotate-180" : ""
+        }`}
+      />
+    </button>
+
+    {/* DROPDOWN */}
+    {showModeDropdown && (
+      <>
         <button
+          type="button"
+          aria-label="Tutup pilihan mode"
+          className="fixed inset-0 z-40 cursor-default"
+          onClick={() => setShowModeDropdown(false)}
+        />
+
+        <div className="kr-mode-dropdown">
+          <p className="kr-dropdown-label">
+            PILIH BAHASA
+          </p>
+
+          {/* LANGUAGE OPTIONS */}
+          {languages.map((lang) => (
+            <button
+              key={lang.code}
+              type="button"
+              onClick={() => {
+                handleSelectLanguage(lang.code);
+                setShowModeDropdown(false);
+              }}
+              className="kr-dropdown-option"
+            >
+              <span className="text-xl">
+                {lang.flag}
+              </span>
+
+              <span>{lang.name}</span>
+
+              {selectedLang === lang.code &&
+                activeMode === "language" && (
+                  <Check
+                    size={18}
+                    className="kr-check"
+                  />
+                )}
+            </button>
+          ))}
+
+          <div className="kr-dropdown-divider" />
+
+          <p className="kr-dropdown-label">
+            MODE KHUSUS
+          </p>
+
+          {/* REJANG */}
+          <button
+            type="button"
+            onClick={() => {
+              handleSelectRejang();
+              setShowModeDropdown(false);
+            }}
+            className="kr-dropdown-option"
+          >
+            <BookOpen size={20} />
+
+            <span>Bahasa Rejang</span>
+
+            {activeMode === "rejang" && (
+              <Check size={18} className="kr-check" />
+            )}
+          </button>
+
+          {/* AKSARA ONLY */}
+          <button
+            type="button"
+            onClick={() => {
+              setAksaraOnly(true);
+              setIsRejangMode(false);
+              setShowModeDropdown(false);
+            }}
+            className="kr-dropdown-option"
+          >
+            <PenLine size={20} />
+
+            <span>Aksara Only</span>
+
+            {activeMode === "aksara" && (
+              <Check size={18} className="kr-check" />
+            )}
+          </button>
+        </div>
+      </>
+    )}
+
+  </div>
+</section>
+
+        {/* TRANSLATION AREA */}
+        <section className="kr-translation-grid">
+
+          {/* INPUT */}
+          <div className="text-left">
+            <label
+              htmlFor="translation-input"
+              className="block text-sm font-semibold text-[#303841] mb-3"
+            >
+              Kata atau kalimat
+            </label>
+
+            <textarea
+              id="translation-input"
+              value={inputWord}
+              onChange={(e) => setInputWord(e.target.value)}
+              placeholder="Tulis kata atau kalimat di sini..."
+              className="kr-input"
+            />
+
+          </div>
+
+          {/* RESULT */}
+          <div className="text-left">
+            <label className="block text-sm font-semibold text-[#303841] mb-3">
+              Hasil terjemahan
+            </label>
+
+            <div
+              className="kr-result"
+              aria-live="polite"
+            >
+              {!aksaraOnly && !previousAksara && (
+                <span className="whitespace-pre-wrap">
+                  {result}
+                </span>
+              )}
+
+              {displayedAksara && (
+                <div className="rejang">
+                  {displayedAksara}
+                </div>
+              )}
+            </div>
+          </div>
+
+        </section>
+
+        {/* TRANSLATE BUTTON */}
+        <button
+          type="button"
           onClick={handleFetch}
-          className="bg-red-400 hover:bg-red-500 text-white px-16 py-4 rounded-full text-xl font-semibold"
+          disabled={isLoading || !inputWord.trim()}
+          className="kr-primary-button kr-translate-button w-full sm:w-auto disabled:opacity-50 disabled:cursor-not-allowed"
         >
-          Terjemahkan
+          {isLoading ? (
+            <span className="flex items-center justify-center gap-2">
+              <span className="w-4 h-4 border-2 border-white/40 border-t-white rounded-full animate-spin" />
+              Menerjemahkan...
+            </span>
+          ) : (
+            "Terjemahkan"
+          )}
         </button>
+
+        {/* FOOTER */}
+        <footer className="mt-16 text-center">
+          <p className="text-xs text-[#68747F]">
+            Kamus Bahasa Rejang
+            <span className="mx-2">•</span>
+            Anugerah Kebudayaan Indonesia 2026
+          </p>
+        </footer>
+
       </div>
-    </div>
+    </main>
   );
 }

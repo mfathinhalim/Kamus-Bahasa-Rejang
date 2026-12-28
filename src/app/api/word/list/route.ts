@@ -1,8 +1,6 @@
 import KamusClass from "@/controllers/KamusClass";
-import Users from "@/controllers/UserClass";
 import { NextRequest, NextResponse } from "next/server";
 
-const userInstance = Users.getInstances();
 const bookInstance = KamusClass.getInstance();
 
 export async function GET(req: NextRequest) {
